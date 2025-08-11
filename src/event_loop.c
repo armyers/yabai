@@ -48,6 +48,8 @@ static void window_did_receive_focus(struct window_manager *wm, struct mouse_sta
 
     wm->focused_window_id = window->id;
     wm->focused_window_psn = window->application->psn;
+
+    // Clear ffm_window_id after focus changes to allow subsequent FFM
     ms->ffm_window_id = 0;
 
     struct view *view = window_manager_find_managed_window(&g_window_manager, window);
@@ -1311,7 +1313,13 @@ static EVENT_HANDLER(MOUSE_MOVED)
 {
     if (g_window_manager.ffm_mode == FFM_DISABLED) goto out;
     if (mission_control_is_active())               goto out;
-    if (g_mouse_state.ffm_window_id)               goto out;
+    if (g_mouse_state.ffm_window_id) {
+        //
+        // NOTE(koekeishiya): Clear ffm_window_id to prevent FFM from getting stuck
+        // We'll set it again if we successfully focus a window
+        //
+        g_mouse_state.ffm_window_id = 0;
+    }
 
     CGPoint point = CGEventGetLocation(context);
     struct window *window = window_manager_find_window_at_point(&g_window_manager, point);
